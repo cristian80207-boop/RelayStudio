@@ -1,0 +1,431 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private workspace profile and brand settings for an authenticated HivePilot user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "brandIndustry": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "brandVoice": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "targetAudience": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "websiteUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "autopilotEnabled": {
+          "type": "boolean"
+        },
+        "autopilotCadence": {
+          "type": "string",
+          "enum": ["daily", "three_per_week", "weekdays"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "brandName",
+        "autopilotEnabled",
+        "autopilotCadence",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContentCategory": {
+      "title": "ContentCategory",
+      "description": "Evergreen or campaign content category folder for SocialBee-style queue management.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "colorToken": {
+          "type": "string",
+          "enum": ["amber", "emerald", "sky", "rose", "slate", "indigo"]
+        },
+        "isEvergreen": {
+          "type": "boolean"
+        },
+        "isPaused": {
+          "type": "boolean"
+        },
+        "shareNextMode": {
+          "type": "string",
+          "enum": ["fifo", "lifo", "shuffle"]
+        },
+        "weeklyTarget": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "description",
+        "colorToken",
+        "isEvergreen",
+        "isPaused",
+        "shareNextMode",
+        "weeklyTarget",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SocialProfile": {
+      "title": "SocialProfile",
+      "description": "Connected social network channel belonging to the workspace owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["linkedin", "x", "instagram", "facebook", "threads", "tiktok"]
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "followersCount": {
+          "type": "integer"
+        },
+        "engagementRate": {
+          "type": "number"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "postingWindow": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "platform",
+        "handle",
+        "displayName",
+        "followersCount",
+        "engagementRate",
+        "isActive",
+        "postingWindow",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SocialPost": {
+      "title": "SocialPost",
+      "description": "Multi-platform social post inside a content category queue.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "baseContent": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3000
+        },
+        "platforms": {
+          "type": "array",
+          "description": "Target social networks (1 to 6 items)"
+        },
+        "variants": {
+          "type": "object",
+          "description": "Optional platform-specific text overrides keyed by platform"
+        },
+        "hashtags": {
+          "type": "array",
+          "description": "Up to 15 hashtags"
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "mediaPrompt": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "queued", "scheduled", "published"]
+        },
+        "isEvergreen": {
+          "type": "boolean"
+        },
+        "recycleCount": {
+          "type": "integer"
+        },
+        "scheduledAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "aiRationale": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "firstComment": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "categoryId",
+        "title",
+        "baseContent",
+        "platforms",
+        "variants",
+        "hashtags",
+        "mediaUrl",
+        "mediaPrompt",
+        "status",
+        "isEvergreen",
+        "recycleCount",
+        "scheduledAtIso",
+        "aiRationale",
+        "firstComment",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScheduleSlot": {
+      "title": "ScheduleSlot",
+      "description": "Recurring weekly time slot linking a day/time to a content category.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dayOfWeek": {
+          "type": "integer"
+        },
+        "timeSlot": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 10
+        },
+        "platforms": {
+          "type": "array",
+          "description": "Target platforms for this slot (1 to 6 items)"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "categoryId",
+        "dayOfWeek",
+        "timeSlot",
+        "platforms",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentRun": {
+      "title": "AgentRun",
+      "description": "Log of an autonomous AI agent execution cycle and created artifacts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "goal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["running", "completed", "failed"]
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "postsCreated": {
+          "type": "integer"
+        },
+        "categoriesCreated": {
+          "type": "integer"
+        },
+        "slotsCreated": {
+          "type": "integer"
+        },
+        "actionsLog": {
+          "type": "array",
+          "description": "Up to 20 agent step descriptions"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "goal",
+        "status",
+        "summary",
+        "postsCreated",
+        "categoriesCreated",
+        "slotsCreated",
+        "actionsLog",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and brand voice configuration."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/ContentCategory" },
+      "description": "Content categories and evergreen queue settings owned by a user."
+    },
+    "/socialProfiles/{profileId}": {
+      "schema": { "$ref": "#/entities/SocialProfile" },
+      "description": "Connected social media profiles owned by a user."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/SocialPost" },
+      "description": "Multi-platform scheduled and evergreen posts linked to a category."
+    },
+    "/scheduleSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/ScheduleSlot" },
+      "description": "Weekly recurring posting slots linked to a content category."
+    },
+    "/agentRuns/{runId}": {
+      "schema": { "$ref": "#/entities/AgentRun" },
+      "description": "Autonomous AI agent run logs and strategy summaries."
+    }
+  }
+}

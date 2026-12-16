@@ -1,0 +1,370 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core security primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerData(data) {
+      return isSignedIn() && data.ownerId == request.auth.uid;
+    }
+
+    function isValidPlatformList(platforms) {
+      return platforms is list &&
+        platforms.size() >= 1 &&
+        platforms.size() <= 6 &&
+        platforms[0] is string &&
+        platforms.hasOnly(['linkedin', 'x', 'instagram', 'facebook', 'threads', 'tiktok']);
+    }
+
+    function isValidVariantsMap(variants) {
+      return variants is map &&
+        variants.keys().hasOnly(['linkedin', 'x', 'instagram', 'facebook', 'threads', 'tiktok']) &&
+        (!('linkedin' in variants) || (variants.linkedin is string && variants.linkedin.size() <= 3000)) &&
+        (!('x' in variants) || (variants.x is string && variants.x.size() <= 600)) &&
+        (!('instagram' in variants) || (variants.instagram is string && variants.instagram.size() <= 2200)) &&
+        (!('facebook' in variants) || (variants.facebook is string && variants.facebook.size() <= 3000)) &&
+        (!('threads' in variants) || (variants.threads is string && variants.threads.size() <= 600)) &&
+        (!('tiktok' in variants) || (variants.tiktok is string && variants.tiktok.size() <= 2200));
+    }
+
+    function isValidHashtagsList(hashtags) {
+      return hashtags is list &&
+        hashtags.size() <= 15 &&
+        (hashtags.size() == 0 || (hashtags[0] is string && hashtags[0].size() <= 64));
+    }
+
+    function isValidActionsLog(actionsLog) {
+      return actionsLog is list &&
+        actionsLog.size() <= 20 &&
+        (actionsLog.size() == 0 || (actionsLog[0] is string && actionsLog[0].size() <= 300));
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.uid is string &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 200 &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 100 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        data.brandName is string &&
+        data.brandName.size() >= 1 &&
+        data.brandName.size() <= 120 &&
+        (!('brandIndustry' in data) || (data.brandIndustry is string && data.brandIndustry.size() <= 120)) &&
+        (!('brandVoice' in data) || (data.brandVoice is string && data.brandVoice.size() <= 600)) &&
+        (!('targetAudience' in data) || (data.targetAudience is string && data.targetAudience.size() <= 600)) &&
+        (!('websiteUrl' in data) || (data.websiteUrl is string && data.websiteUrl.size() <= 300)) &&
+        data.autopilotEnabled is bool &&
+        data.autopilotCadence in ['daily', 'three_per_week', 'weekdays'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.ownerId is string &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 80 &&
+        data.description is string &&
+        data.description.size() <= 300 &&
+        data.colorToken in ['amber', 'emerald', 'sky', 'rose', 'slate', 'indigo'] &&
+        data.isEvergreen is bool &&
+        data.isPaused is bool &&
+        data.shareNextMode in ['fifo', 'lifo', 'shuffle'] &&
+        data.weeklyTarget is int &&
+        data.weeklyTarget >= 0 &&
+        data.weeklyTarget <= 21 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSocialProfile(data) {
+      return data.ownerId is string &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.platform in ['linkedin', 'x', 'instagram', 'facebook', 'threads', 'tiktok'] &&
+        data.handle is string &&
+        data.handle.size() >= 1 &&
+        data.handle.size() <= 100 &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 100 &&
+        data.followersCount is int &&
+        data.followersCount >= 0 &&
+        data.followersCount <= 1000000000 &&
+        (data.engagementRate is int || data.engagementRate is float) &&
+        data.engagementRate >= 0 &&
+        data.engagementRate <= 100 &&
+        data.isActive is bool &&
+        data.postingWindow is string &&
+        data.postingWindow.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data) {
+      return data.ownerId is string &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.categoryId is string &&
+        isValidId(data.categoryId) &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 140 &&
+        data.baseContent is string &&
+        data.baseContent.size() >= 1 &&
+        data.baseContent.size() <= 3000 &&
+        isValidPlatformList(data.platforms) &&
+        isValidVariantsMap(data.variants) &&
+        isValidHashtagsList(data.hashtags) &&
+        data.mediaUrl is string &&
+        data.mediaUrl.size() <= 500 &&
+        data.mediaPrompt is string &&
+        data.mediaPrompt.size() <= 500 &&
+        data.status in ['draft', 'queued', 'scheduled', 'published'] &&
+        data.isEvergreen is bool &&
+        data.recycleCount is int &&
+        data.recycleCount >= 0 &&
+        data.recycleCount <= 10000 &&
+        data.scheduledAtIso is string &&
+        data.scheduledAtIso.size() <= 40 &&
+        data.aiRationale is string &&
+        data.aiRationale.size() <= 400 &&
+        data.firstComment is string &&
+        data.firstComment.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidScheduleSlot(data) {
+      return data.ownerId is string &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.categoryId is string &&
+        isValidId(data.categoryId) &&
+        data.dayOfWeek is int &&
+        data.dayOfWeek >= 0 &&
+        data.dayOfWeek <= 6 &&
+        data.timeSlot is string &&
+        data.timeSlot.size() >= 4 &&
+        data.timeSlot.size() <= 10 &&
+        isValidPlatformList(data.platforms) &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAgentRun(data) {
+      return data.ownerId is string &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.goal is string &&
+        data.goal.size() >= 1 &&
+        data.goal.size() <= 500 &&
+        data.status in ['running', 'completed', 'failed'] &&
+        data.summary is string &&
+        data.summary.size() <= 2000 &&
+        data.postsCreated is int &&
+        data.postsCreated >= 0 &&
+        data.postsCreated <= 100 &&
+        data.categoriesCreated is int &&
+        data.categoriesCreated >= 0 &&
+        data.categoriesCreated <= 50 &&
+        data.slotsCreated is int &&
+        data.slotsCreated >= 0 &&
+        data.slotsCreated <= 100 &&
+        isValidActionsLog(data.actionsLog) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function ownsCategory(categoryId) {
+      return exists(/databases/$(database)/documents/categories/$(categoryId)) &&
+        get(/databases/$(database)/documents/categories/$(categoryId)).data.ownerId == request.auth.uid;
+    }
+
+    // /users/{userId}: Owner-only PII & brand settings
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isEmailVerified() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().keys().hasAll(['uid', 'email', 'displayName', 'brandName', 'autopilotEnabled', 'autopilotCadence', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'brandName', 'brandIndustry', 'brandVoice', 'targetAudience', 'websiteUrl', 'autopilotEnabled', 'autopilotCadence', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isEmailVerified() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'brandName', 'brandIndustry', 'brandVoice', 'targetAudience', 'websiteUrl', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['autopilotEnabled', 'autopilotCadence', 'updatedAt'])
+        );
+      allow delete: if isEmailVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // /categories/{categoryId}: Content Categories & Evergreen Queues
+    match /categories/{categoryId} {
+      allow get: if isSignedIn() && isValidId(categoryId) && isOwnerData(existing());
+      allow list: if isSignedIn() && isOwnerData(existing());
+      allow create: if isEmailVerified() &&
+        isValidId(categoryId) &&
+        incoming().keys().hasAll(['ownerId', 'name', 'description', 'colorToken', 'isEvergreen', 'isPaused', 'shareNextMode', 'weeklyTarget', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'name', 'description', 'colorToken', 'isEvergreen', 'isPaused', 'shareNextMode', 'weeklyTarget', 'createdAt', 'updatedAt']) &&
+        isValidCategory(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isEmailVerified() &&
+        isValidId(categoryId) &&
+        isOwnerData(existing()) &&
+        isValidCategory(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'colorToken', 'weeklyTarget', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['isEvergreen', 'isPaused', 'shareNextMode', 'updatedAt'])
+        );
+      allow delete: if isEmailVerified() && isValidId(categoryId) && isOwnerData(existing());
+    }
+
+    // /socialProfiles/{profileId}: Connected Social Channels
+    match /socialProfiles/{profileId} {
+      allow get: if isSignedIn() && isValidId(profileId) && isOwnerData(existing());
+      allow list: if isSignedIn() && isOwnerData(existing());
+      allow create: if isEmailVerified() &&
+        isValidId(profileId) &&
+        incoming().keys().hasAll(['ownerId', 'platform', 'handle', 'displayName', 'followersCount', 'engagementRate', 'isActive', 'postingWindow', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'platform', 'handle', 'displayName', 'followersCount', 'engagementRate', 'isActive', 'postingWindow', 'createdAt', 'updatedAt']) &&
+        isValidSocialProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isEmailVerified() &&
+        isValidId(profileId) &&
+        isOwnerData(existing()) &&
+        isValidSocialProfile(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().platform == existing().platform &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'postingWindow', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['handle', 'displayName', 'followersCount', 'engagementRate', 'updatedAt'])
+        );
+      allow delete: if isEmailVerified() && isValidId(profileId) && isOwnerData(existing());
+    }
+
+    // /posts/{postId}: Multi-Platform Posts
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) && isOwnerData(existing());
+      allow list: if isSignedIn() && isOwnerData(existing());
+      allow create: if isEmailVerified() &&
+        isValidId(postId) &&
+        incoming().keys().hasAll(['ownerId', 'categoryId', 'title', 'baseContent', 'platforms', 'variants', 'hashtags', 'mediaUrl', 'mediaPrompt', 'status', 'isEvergreen', 'recycleCount', 'scheduledAtIso', 'aiRationale', 'firstComment', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'categoryId', 'title', 'baseContent', 'platforms', 'variants', 'hashtags', 'mediaUrl', 'mediaPrompt', 'status', 'isEvergreen', 'recycleCount', 'scheduledAtIso', 'aiRationale', 'firstComment', 'createdAt', 'updatedAt']) &&
+        isValidPost(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        ownsCategory(incoming().categoryId);
+      allow update: if isEmailVerified() &&
+        isValidId(postId) &&
+        isOwnerData(existing()) &&
+        isValidPost(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'baseContent', 'platforms', 'variants', 'hashtags', 'mediaUrl', 'mediaPrompt', 'firstComment', 'isEvergreen', 'updatedAt']) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['categoryId', 'updatedAt']) && ownsCategory(incoming().categoryId)) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'scheduledAtIso', 'recycleCount', 'updatedAt'])
+        );
+      allow delete: if isEmailVerified() && isValidId(postId) && isOwnerData(existing());
+    }
+
+    // /scheduleSlots/{slotId}: Recurring Weekly Posting Schedule
+    match /scheduleSlots/{slotId} {
+      allow get: if isSignedIn() && isValidId(slotId) && isOwnerData(existing());
+      allow list: if isSignedIn() && isOwnerData(existing());
+      allow create: if isEmailVerified() &&
+        isValidId(slotId) &&
+        incoming().keys().hasAll(['ownerId', 'categoryId', 'dayOfWeek', 'timeSlot', 'platforms', 'isActive', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'categoryId', 'dayOfWeek', 'timeSlot', 'platforms', 'isActive', 'createdAt', 'updatedAt']) &&
+        isValidScheduleSlot(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        ownsCategory(incoming().categoryId);
+      allow update: if isEmailVerified() &&
+        isValidId(slotId) &&
+        isOwnerData(existing()) &&
+        isValidScheduleSlot(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'updatedAt']) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['categoryId', 'dayOfWeek', 'timeSlot', 'platforms', 'updatedAt']) && ownsCategory(incoming().categoryId))
+        );
+      allow delete: if isEmailVerified() && isValidId(slotId) && isOwnerData(existing());
+    }
+
+    // /agentRuns/{runId}: Autonomous Agent Execution History
+    match /agentRuns/{runId} {
+      allow get: if isSignedIn() && isValidId(runId) && isOwnerData(existing());
+      allow list: if isSignedIn() && isOwnerData(existing());
+      allow create: if isEmailVerified() &&
+        isValidId(runId) &&
+        incoming().keys().hasAll(['ownerId', 'goal', 'status', 'summary', 'postsCreated', 'categoriesCreated', 'slotsCreated', 'actionsLog', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'goal', 'status', 'summary', 'postsCreated', 'categoriesCreated', 'slotsCreated', 'actionsLog', 'createdAt', 'updatedAt']) &&
+        isValidAgentRun(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isEmailVerified() &&
+        isValidId(runId) &&
+        isOwnerData(existing()) &&
+        existing().status == 'running' &&
+        isValidAgentRun(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().goal == existing().goal &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'summary', 'postsCreated', 'categoriesCreated', 'slotsCreated', 'actionsLog', 'updatedAt']);
+      allow delete: if isEmailVerified() && isValidId(runId) && isOwnerData(existing());
+    }
+  }
+}

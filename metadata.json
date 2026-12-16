@@ -1,0 +1,6 @@
+{
+  "name": "HivePilot",
+  "description": "Autonomous AI social media agent for strategy, multi-platform content creation, evergreen category queues, and calendar scheduling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
